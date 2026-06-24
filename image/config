@@ -1,0 +1,25 @@
+# pi-gen configuration for the RaspiManager image.
+# Sourced by build.sh and copied into pi-gen/config.
+
+IMG_NAME="RaspiManager"
+RELEASE="bookworm"
+ARCH="arm64"
+
+# Lite path only (no desktop stages) + our custom stage on top of stage2.
+STAGE_LIST="stage0 stage1 stage2 stage-raspimanager"
+
+# Headless: enable SSH and pre-seed a bootstrap user so the OS does not launch
+# the interactive first-boot user setup. RaspiManager creates the real sudo
+# user (raspi-<username>) during the setup wizard.
+ENABLE_SSH=1
+DISABLE_FIRST_BOOT_USER_RENAME=1
+FIRST_USER_NAME="raspi"
+FIRST_USER_PASS="raspimanager"
+
+TARGET_HOSTNAME="raspimanager"
+LOCALE_DEFAULT="en_US.UTF-8"
+KEYBOARD_KEYMAP="us"
+TIMEZONE_DEFAULT="Etc/UTC"
+
+DEPLOY_COMPRESSION="zip"
+DEPLOY_ZIP=1

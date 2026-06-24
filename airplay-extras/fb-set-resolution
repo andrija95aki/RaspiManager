@@ -1,0 +1,23 @@
+#!/bin/sh
+# fb-set-resolution <connector> <mode>: set the KMS video mode for the given DRM
+# connector (e.g. HDMI-A-1) by editing the kernel cmdline. Takes effect on the
+# next reboot. Example: fb-set-resolution HDMI-A-1 1920x1080@60
+# Run as root.
+conn="$1"; mode="$2"
+[ -n "$conn" ] && [ -n "$mode" ] || { echo "usage: fb-set-resolution CONN MODE" >&2; exit 2; }
+
+f=/boot/firmware/cmdline.txt
+[ -f "$f" ] || f=/boot/cmdline.txt
+[ -f "$f" ] || { echo "no cmdline.txt" >&2; exit 1; }
+
+line=$(cat "$f")
+# Drop any existing video= token for this connector.
+new=$(printf '%s\n' "$line" | tr ' ' '\n' | grep -v "^video=$conn:" | grep -v '^$' | tr '\n' ' ' | sed 's/  */ /g; s/ *$//')
+# "auto" leaves it removed (native EDID mode); otherwise append the chosen mode.
+if [ "$mode" = "auto" ]; then
+  printf '%s\n' "$new" > "$f"
+  echo "set $conn -> auto/native (reboot to apply)"
+else
+  printf '%s video=%s:%s\n' "$new" "$conn" "$mode" > "$f"
+  echo "set $conn -> $mode (reboot to apply)"
+fi

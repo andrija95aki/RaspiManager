@@ -1,0 +1,25 @@
+# Python
+backend/.venv/
+__pycache__/
+*.pyc
+backend/.devstate/
+.devstate/
+
+# Node / frontend build
+frontend/node_modules/
+frontend/dist/
+
+# pi-gen build artifacts
+image/pi-gen/
+image/deploy/
+image/stage-raspimanager/01-raspimanager/files/
+
+# airplay-extras compiled binaries (built on-device, not committed)
+airplay-extras/cec-volume
+airplay-extras/fb-menu
+airplay-extras/fb-idle-anim
+airplay-extras/*.o
+
+# misc
+.DS_Store
+*.log

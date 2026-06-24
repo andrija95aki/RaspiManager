@@ -1,0 +1,16 @@
+[Unit]
+Description=AirPlay idle screen animation (framebuffer screensaver)
+After=airplay.service
+Wants=airplay.service
+
+[Service]
+Type=simple
+# root: writes directly to /dev/fb0 (root:video).
+ExecStart=/usr/local/bin/airplay-idle-watch
+Restart=always
+RestartSec=3
+# ensure the animation child is killed with the supervisor
+KillMode=control-group
+
+[Install]
+WantedBy=multi-user.target

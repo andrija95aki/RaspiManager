@@ -1,0 +1,17 @@
+[Unit]
+Description=RaspiManager captive access point (active only while unprovisioned)
+After=NetworkManager.service raspimanager.service
+Wants=NetworkManager.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/opt/raspimanager/backend
+Environment=RASPIMANAGER_STATE_DIR=/var/lib/raspimanager
+Environment=PYTHONPATH=/opt/raspimanager/backend
+# ap-up is a no-op once the device is provisioned, so this is safe every boot.
+ExecStart=/opt/raspimanager/venv/bin/python -m raspimanager.cli ap-up
+ExecStop=/opt/raspimanager/venv/bin/python -m raspimanager.cli ap-down
+
+[Install]
+WantedBy=multi-user.target

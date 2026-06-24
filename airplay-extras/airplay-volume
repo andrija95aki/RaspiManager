@@ -1,0 +1,31 @@
+#!/bin/sh
+# airplay-volume up|down
+# Routes a CEC arrow-key volume change to the correct output:
+#   - AirPlay VIDEO active (audio over HDMI) -> do nothing; the TV owns HDMI volume.
+#   - AirPlay AUDIO-ONLY active (shairport-sync -> 3.5mm analog jack) -> adjust the
+#     hardware PCM control on card 0 (bcm2835 Headphones).
+#   - Nothing playing -> ignore.
+STEP=5
+case "$1" in
+  up)   op="${STEP}%+" ;;
+  down) op="${STEP}%-" ;;
+  *)    echo "usage: airplay-volume up|down" >&2; exit 2 ;;
+esac
+
+# Case 1: video over HDMI -> TV handles its own volume; do not intercept.
+if /usr/local/bin/video-active; then
+  exit 0
+fi
+
+# Case 2: audio-only over 3.5mm via shairport-sync. shairport opens the card-0
+# playback PCM only while a session is active, so an open fd to it == "playing".
+sp=$(pidof shairport-sync) || exit 0
+for fd in /proc/"$sp"/fd/*; do
+  case "$(readlink "$fd" 2>/dev/null)" in
+    /dev/snd/pcmC0D0*)
+      amixer -c 0 set PCM "$op" >/dev/null 2>&1
+      exit 0
+      ;;
+  esac
+done
+exit 0

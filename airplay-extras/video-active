@@ -1,0 +1,11 @@
+#!/bin/sh
+# video-active: exit 0 if UxPlay has an active AirPlay client session, else 1.
+#
+# Signal: an established TCP connection owned by the uxplay process. UxPlay keeps
+# its /dev/dri fd and DRM master open even when idle, so the DRI fd is NOT a
+# reliable "streaming" signal; client data connections, however, exist only for
+# the duration of a session and close on disconnect. (Audio-only AirPlay goes to
+# shairport-sync, a different process, so this stays specific to video.)
+p=$(pidof uxplay) || exit 1
+ss -tnpH state established 2>/dev/null | grep -q "pid=$p," && exit 0
+exit 1

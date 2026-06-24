@@ -1,0 +1,11 @@
+#!/bin/sh
+# fb-umount-usb: unmount and remove the /media/<kname> directory for a removed
+# USB partition. Called by udev with DEVNAME set (e.g. /dev/sdb1).
+# Run as root.
+name=$(basename "${DEVNAME:-$1}")
+[ -z "$name" ] && exit 0
+mp="/media/$name"
+[ -d "$mp" ] || exit 0
+umount -l "$mp" 2>/dev/null
+rmdir "$mp" 2>/dev/null
+exit 0

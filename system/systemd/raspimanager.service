@@ -1,0 +1,16 @@
+[Unit]
+Description=RaspiManager web management server
+After=network.target NetworkManager.service
+Wants=NetworkManager.service
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/raspimanager/backend
+Environment=RASPIMANAGER_STATE_DIR=/var/lib/raspimanager
+# Runs as root: needs privileged ports (:80), PTY, nmcli, useradd, hostnamectl.
+ExecStart=/opt/raspimanager/venv/bin/uvicorn raspimanager.main:app --host 0.0.0.0 --port 80
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

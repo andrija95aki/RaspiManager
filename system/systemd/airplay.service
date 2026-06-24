@@ -1,0 +1,24 @@
+[Unit]
+Description=AirPlay video receiver (UxPlay) - video + audio over HDMI
+Documentation=man:uxplay(1) https://github.com/FDH2/UxPlay
+After=network-online.target avahi-daemon.service
+Wants=network-online.target avahi-daemon.service
+Requires=avahi-daemon.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+ExecStartPre=/bin/sh -c 'for d in /sys/class/vtconsole/vtcon*; do grep -q "frame buffer" "$d/name" && echo 0 > "$d/bind"; done; dd if=/dev/zero of=/dev/fb0 bs=1M 2>/dev/null; true'
+ExecStopPost=/bin/sh -c 'for d in /sys/class/vtconsole/vtcon*; do grep -q "frame buffer" "$d/name" && echo 1 > "$d/bind"; done; true'
+ExecStart=/usr/bin/stdbuf -oL -eL /usr/bin/uxplay \
+  -n "RPi AirPlay" -nh \
+  -s 1920x1080 \
+  -vs "kmssink driver-name=vc4" \
+  -as "alsasink device=plughw:vc4hdmi0" \
+  -bt709
+WorkingDirectory=/var/lib/uxplay
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

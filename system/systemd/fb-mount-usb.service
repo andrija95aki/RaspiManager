@@ -1,0 +1,9 @@
+[Unit]
+Description=Mount USB storage partitions under /media
+After=local-fs.target
+# Re-runs each time a USB partition appears; idempotent script handles duplicates.
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/fb-mount-usb
+RemainAfterExit=no

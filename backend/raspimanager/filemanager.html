@@ -1,0 +1,857 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RaspiManager · Files</title>
+<style>
+  :root{
+    --bg:#0e1118; --panel:#161b26; --panel2:#1d2433; --line:#2a3245;
+    --txt:#e6e9f0; --muted:#8a94a8; --accent:#3ad0ff; --accent2:#35d67a;
+    --danger:#ff5d5d; --warn:#ffb84d;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 system-ui,Segoe UI,Roboto,sans-serif}
+  header{display:flex;align-items:center;gap:14px;padding:14px 18px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+  header h1{font-size:18px;margin:0;font-weight:650}
+  header h1 span{color:var(--accent)}
+  .roots{display:flex;gap:8px;margin-left:8px}
+  .chip{background:var(--panel2);border:1px solid var(--line);color:var(--muted);padding:5px 11px;border-radius:8px;cursor:pointer;font-size:13px}
+  .chip:hover{color:var(--txt);border-color:var(--accent)}
+  .fav-chip{display:inline-flex;align-items:center;gap:5px;background:var(--panel2);border:1px solid var(--line);color:var(--muted);padding:5px 11px;border-radius:8px;cursor:pointer;font-size:13px}
+  .fav-chip:hover{color:var(--txt);border-color:#f7b955}
+  .fav-chip .fav-rm{color:var(--muted);font-size:11px;margin-left:2px;padding:0 2px;line-height:1;border:none;background:none;cursor:pointer}
+  .fav-chip .fav-rm:hover{color:var(--danger)}
+  .favs{display:flex;flex-wrap:wrap;gap:6px;padding:8px 18px;background:var(--panel);border-bottom:1px solid var(--line)}
+  .favs-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;line-height:1;align-self:center;margin-right:4px}
+  .spacer{flex:1}
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:11px 18px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:57px;z-index:4}
+  button.btn{background:var(--panel2);border:1px solid var(--line);color:var(--txt);padding:7px 12px;border-radius:8px;cursor:pointer;font-size:13px}
+  button.btn:hover{border-color:var(--accent)}
+  button.btn:disabled{opacity:.4;cursor:not-allowed}
+  button.danger:hover{border-color:var(--danger);color:var(--danger)}
+  .crumb{padding:9px 18px;color:var(--muted);font-size:13px;word-break:break-all}
+  .crumb b{color:var(--txt)}
+  table{width:100%;border-collapse:collapse}
+  th,td{text-align:left;padding:9px 18px;border-bottom:1px solid var(--line);font-size:14px;white-space:nowrap}
+  th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+  tr:hover td{background:var(--panel)}
+  td.name{width:100%;white-space:normal;word-break:break-all}
+  .ico{display:inline-block;width:1.4em}
+  a.link{color:var(--txt);text-decoration:none;cursor:pointer}
+  a.link:hover{color:var(--accent)}
+  .dir a.link{color:#cdd6ea;font-weight:600}
+  .muted{color:var(--muted)}
+  .row-actions{display:flex;gap:6px;justify-content:flex-end}
+  .row-actions button{background:none;border:1px solid var(--line);color:var(--muted);border-radius:6px;padding:3px 8px;font-size:12px;cursor:pointer}
+  .row-actions button:hover{color:var(--txt);border-color:var(--accent)}
+  .row-actions button.play:hover{color:var(--accent2);border-color:var(--accent2)}
+  .row-actions button.del:hover{color:var(--danger);border-color:var(--danger)}
+  #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);padding:11px 18px;border-radius:10px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:80%;z-index:20}
+  #toast.show{opacity:1}
+  #toast.err{border-color:var(--danger);color:#ffd2d2}
+  #toast.ok{border-color:var(--accent2)}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:15}
+  .modal.show{display:flex}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;width:min(820px,92vw)}
+  .card h2{margin:0 0 12px;font-size:16px}
+  textarea{width:100%;height:55vh;background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:10px;font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
+  .card .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+  .nowplay{display:none;flex-direction:column;gap:8px;background:rgba(53,214,122,.12);border:1px solid var(--accent2);color:var(--accent2);padding:10px 14px;border-radius:8px;font-size:13px}
+  .nowplay.show{display:flex}
+  .nowplay-top{display:flex;align-items:center;gap:10px}
+  .sub-panel{display:none;flex-direction:column;gap:6px;border-top:1px solid rgba(53,214,122,.3);padding-top:8px;margin-top:2px}
+  .sub-panel.show{display:flex}
+  .sub-offset-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .sub-offset-label{font-size:12px;color:var(--muted);white-space:nowrap}
+  .sub-offset-val{font-size:13px;font-weight:700;color:var(--txt);min-width:60px;text-align:center}
+  .sub-step{background:var(--panel2);border:1px solid var(--line);color:var(--muted);border-radius:5px;padding:3px 7px;font-size:12px;cursor:pointer;white-space:nowrap}
+  .sub-step:hover{color:var(--txt);border-color:var(--accent)}
+  .sub-step.neg{color:#ff9e7a}
+  .sub-step.pos{color:#7adcff}
+  .sub-step.reset{color:var(--warn);border-color:rgba(255,184,77,.4)}
+  .sub-find-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .sub-results{display:flex;flex-direction:column;gap:4px;max-height:140px;overflow-y:auto}
+  .sub-result{display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:5px 10px;font-size:12px}
+  .sub-result .sr-info{flex:1;color:var(--muted)}
+  .sub-result .sr-info b{color:var(--txt)}
+  .wmode-btn{font-size:12px;padding:5px 10px}
+  .wmode-btn.rw{border-color:var(--warn);color:var(--warn)}
+  .wmode-btn.ro{border-color:var(--muted);color:var(--muted)}
+  /* subtitle settings modal */
+  #subSettingsModal .card{max-width:560px;max-height:90vh;overflow-y:auto}
+  .sub-section{margin-bottom:14px}
+  .sub-section label{display:block;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
+  .track-list{display:flex;flex-direction:column;gap:4px;max-height:120px;overflow-y:auto;margin-bottom:2px}
+  .track-item{display:flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid var(--line);border-radius:7px;cursor:pointer;font-size:13px}
+  .track-item:hover{border-color:var(--accent)}
+  .track-item.active{border-color:var(--accent2);background:rgba(53,214,122,.08);color:var(--accent2)}
+  .track-item.disabled-track{color:var(--muted);font-style:italic}
+  .slider-row{display:flex;align-items:center;gap:10px}
+  .slider-row input[type=range]{flex:1;accent-color:var(--accent)}
+  .slider-row .sval{min-width:42px;text-align:right;font-size:13px;color:var(--txt)}
+  .color-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .color-row input[type=color]{width:36px;height:28px;border:1px solid var(--line);border-radius:5px;background:none;cursor:pointer;padding:1px}
+  .pos-btns{display:flex;gap:6px}
+  .pos-btn{background:var(--panel2);border:1px solid var(--line);color:var(--muted);border-radius:6px;padding:5px 14px;font-size:13px;cursor:pointer}
+  .pos-btn:hover,.pos-btn.active{border-color:var(--accent);color:var(--txt)}
+  .pos-btn.active{background:rgba(58,208,255,.1)}
+  .style-btns{display:flex;gap:6px}
+  .style-btn{background:var(--panel2);border:1px solid var(--line);color:var(--muted);border-radius:6px;padding:5px 14px;font-size:13px;cursor:pointer}
+  .style-btn:hover,.style-btn.on{border-color:var(--accent);color:var(--txt)}
+  input[type=file]{display:none}
+</style>
+</head>
+<body>
+<header>
+  <a class="chip back" href="/" title="Back to RaspiManager dashboard" style="text-decoration:none;color:var(--accent);border-color:var(--accent);font-weight:600">← Dashboard</a>
+  <h1><span>Raspi</span>Manager · Files</h1>
+  <div class="roots" id="roots"></div>
+  <div class="spacer"></div>
+  <div class="nowplay" id="nowplay">
+    <div class="nowplay-top">
+      <span id="nowplayLabel">▶ playing on TV</span>
+      <button type="button" class="btn" onclick="mpvPause()" id="pauseBtn" style="padding:3px 10px;font-size:12px">⏸ Pause</button>
+      <button type="button" class="btn" onclick="openSubSettings()" style="padding:3px 10px;font-size:12px;border-color:rgba(255,255,255,.25)">🔤 Subtitles</button>
+      <button type="button" class="btn danger" onclick="stopPlay()" style="padding:3px 10px;font-size:12px">■ Stop</button>
+    </div>
+    <div class="sub-panel" id="subPanel">
+      <div class="sub-offset-row">
+        <span class="sub-offset-label">Subtitle offset:</span>
+        <span class="sub-offset-val" id="subOffsetVal">0.000s</span>
+        <button type="button" class="sub-step neg" onclick="subStep(-5)">−5s</button>
+        <button type="button" class="sub-step neg" onclick="subStep(-1)">−1s</button>
+        <button type="button" class="sub-step neg" onclick="subStep(-0.5)">−500ms</button>
+        <button type="button" class="sub-step neg" onclick="subStep(-0.2)">−200ms</button>
+        <button type="button" class="sub-step neg" onclick="subStep(-0.1)">−100ms</button>
+        <button type="button" class="sub-step neg" onclick="subStep(-0.05)">−50ms</button>
+        <button type="button" class="sub-step reset" onclick="subStep(null)">⊘ Reset</button>
+        <button type="button" class="sub-step pos" onclick="subStep(0.05)">+50ms</button>
+        <button type="button" class="sub-step pos" onclick="subStep(0.1)">+100ms</button>
+        <button type="button" class="sub-step pos" onclick="subStep(0.2)">+200ms</button>
+        <button type="button" class="sub-step pos" onclick="subStep(0.5)">+500ms</button>
+        <button type="button" class="sub-step pos" onclick="subStep(1)">+1s</button>
+        <button type="button" class="sub-step pos" onclick="subStep(5)">+5s</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="toolbar">
+  <button type="button" class="btn" onclick="goUp()">↑ Up</button>
+  <button type="button" class="btn" onclick="refresh()">⟳ Refresh</button>
+  <button type="button" class="btn" onclick="mkdir()">＋ Folder</button>
+  <button type="button" class="btn" onclick="newFile()">＋ File</button>
+  <button type="button" class="btn" onclick="document.getElementById('up').click()">⬆ Upload</button>
+  <input type="file" id="up" multiple onchange="upload(this.files)">
+  <button type="button" class="btn" id="wmodeBtn" onclick="toggleWriteMode()" style="display:none"></button>
+  <button type="button" class="btn" id="subFolderBtn" onclick="findSubsForFolder()" style="display:none" title="Find subtitles for all videos in this folder">🔤 Find subtitles</button>
+  <button type="button" class="btn danger" id="delSel" onclick="deleteSelected()" disabled>🗑 Delete</button>
+  <div class="spacer"></div>
+  <button type="button" class="btn" id="pasteBtn" onclick="paste()" style="display:none"></button>
+  <button type="button" class="btn" id="favBtn" onclick="saveFav()" title="Save current folder as favourite">☆ Save location</button>
+</div>
+
+<div class="favs" id="favStrip" style="display:none">
+  <span class="favs-label">★ Saved</span>
+  <div id="favChips" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+</div>
+
+<div class="crumb" id="crumb"></div>
+
+<table>
+  <thead><tr>
+    <th style="width:1%"><input type="checkbox" id="all" onclick="toggleAll(this.checked)"></th>
+    <th>Name</th><th style="width:1%">Size</th><th style="width:1%">Modified</th><th style="width:1%"></th>
+  </tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+
+<div class="modal" id="editor">
+  <div class="card">
+    <h2 id="editTitle">Edit</h2>
+    <textarea id="editArea" spellcheck="false"></textarea>
+    <div class="actions">
+      <button class="btn" onclick="closeEdit()">Cancel</button>
+      <button class="btn" style="border-color:var(--accent2);color:var(--accent2)" onclick="saveEdit()">Save</button>
+    </div>
+  </div>
+</div>
+
+<div id="uploadbar" style="position:fixed;top:0;left:0;height:4px;width:0;background:var(--accent);box-shadow:0 0 8px var(--accent);transition:width .15s ease;z-index:30"></div>
+<div id="toast"></div>
+
+<!-- Subtitle settings modal -->
+<div class="modal" id="subSettingsModal" onclick="if(event.target===this)closeSubSettings()">
+  <div class="card" style="max-width:560px">
+    <h2>🔤 Subtitle Settings</h2>
+
+    <div class="sub-section">
+      <label>Track</label>
+      <div class="track-list" id="subTrackList"></div>
+    </div>
+
+    <div class="sub-section">
+      <label>Size</label>
+      <div class="slider-row">
+        <input type="range" id="subScale" min="0.3" max="3" step="0.05" value="1" oninput="subPreview()">
+        <span class="sval" id="subScaleVal">1.0×</span>
+      </div>
+    </div>
+
+    <div class="sub-section">
+      <label>Position</label>
+      <div class="pos-btns">
+        <button type="button" class="pos-btn" id="posTop"    onclick="setPosPreset(5)">Top</button>
+        <button type="button" class="pos-btn" id="posMid"    onclick="setPosPreset(50)">Middle</button>
+        <button type="button" class="pos-btn active" id="posBot" onclick="setPosPreset(100)">Bottom</button>
+      </div>
+    </div>
+
+    <div class="sub-section">
+      <label>Style</label>
+      <div class="style-btns">
+        <button type="button" class="style-btn" id="subBoldBtn"   onclick="toggleSubStyle('bold')"><b>B</b> Bold</button>
+        <button type="button" class="style-btn" id="subItalicBtn" onclick="toggleSubStyle('italic')"><i>I</i> Italic</button>
+      </div>
+    </div>
+
+    <div class="sub-section">
+      <label>Text colour</label>
+      <div class="color-row">
+        <input type="color" id="subColor" value="#ffffff" oninput="subPreview()">
+        <span style="font-size:12px;color:var(--muted)">Opacity</span>
+        <input type="range" id="subColorAlpha" min="0" max="100" value="100" style="width:100px" oninput="subPreview()">
+        <span class="sval" id="subColorAlphaVal">100%</span>
+      </div>
+    </div>
+
+    <div class="sub-section">
+      <label>Background</label>
+      <div class="color-row">
+        <input type="color" id="subBgColor" value="#000000" oninput="subPreview()">
+        <span style="font-size:12px;color:var(--muted)">Opacity</span>
+        <input type="range" id="subBgAlpha" min="0" max="100" value="0" style="width:100px" oninput="subPreview()">
+        <span class="sval" id="subBgAlphaVal">0%</span>
+      </div>
+    </div>
+
+    <div class="sub-section">
+      <label>Border</label>
+      <div class="color-row">
+        <input type="color" id="subBorderColor" value="#000000" oninput="subPreview()">
+        <span style="font-size:12px;color:var(--muted)">Size</span>
+        <input type="range" id="subBorderSize" min="0" max="10" step="0.5" value="3" style="width:100px" oninput="subPreview()">
+        <span class="sval" id="subBorderSizeVal">3.0</span>
+      </div>
+    </div>
+
+    <div class="sub-section">
+      <label>Time offset</label>
+      <div class="sub-offset-row">
+        <span class="sub-offset-val" id="subModalOffsetVal">0.000s</span>
+        <button type="button" class="sub-step neg" onclick="subStep(-5)">−5s</button>
+        <button type="button" class="sub-step neg" onclick="subStep(-1)">−1s</button>
+        <button type="button" class="sub-step neg" onclick="subStep(-0.5)">−500ms</button>
+        <button type="button" class="sub-step neg" onclick="subStep(-0.2)">−200ms</button>
+        <button type="button" class="sub-step neg" onclick="subStep(-0.1)">−100ms</button>
+        <button type="button" class="sub-step neg" onclick="subStep(-0.05)">−50ms</button>
+        <button type="button" class="sub-step reset" onclick="subStep(null)">⊘ Reset</button>
+        <button type="button" class="sub-step pos" onclick="subStep(0.05)">+50ms</button>
+        <button type="button" class="sub-step pos" onclick="subStep(0.1)">+100ms</button>
+        <button type="button" class="sub-step pos" onclick="subStep(0.2)">+200ms</button>
+        <button type="button" class="sub-step pos" onclick="subStep(0.5)">+500ms</button>
+        <button type="button" class="sub-step pos" onclick="subStep(1)">+1s</button>
+        <button type="button" class="sub-step pos" onclick="subStep(5)">+5s</button>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="btn" onclick="resetSubSettings()">Reset all</button>
+      <div style="flex:1"></div>
+      <button type="button" class="btn" onclick="closeSubSettings()">Close</button>
+      <button type="button" class="btn" style="border-color:var(--accent2);color:var(--accent2)" onclick="applySubSettings()">Apply</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const TEXT_EXT = ['.txt','.md','.conf','.cfg','.ini','.log','.json','.sh','.py','.c','.h','.service','.srt','.yaml','.yml','.xml','.html','.css','.js','.env','.toml'];
+let cwd = '/home/andrija';
+let clip = null; // {op:'move'|'copy', path}
+let editPath = null;
+
+function toast(msg, kind){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'show ' + (kind||'');
+  clearTimeout(t._t); t._t = setTimeout(()=>t.className='', 3200);
+}
+async function api(path, opts){
+  const r = await fetch(path, Object.assign({credentials:'same-origin'}, opts||{}));
+  if(r.status===401){ toast('Not logged in — open the dashboard and sign in first.','err'); throw new Error('auth'); }
+  const data = await r.json().catch(()=>({}));
+  if(!r.ok){ throw new Error(data.detail || ('HTTP '+r.status)); }
+  return data;
+}
+function fmtSize(n){ if(!n) return ''; const u=['B','KB','MB','GB','TB']; let i=0,v=n; while(v>=1024&&i<u.length-1){v/=1024;i++;} return v.toFixed(v<10&&i>0?1:0)+u[i]; }
+function fmtTime(t){ if(!t) return ''; const d=new Date(t*1000); return d.toLocaleString(); }
+function isText(name){ const l=name.toLowerCase(); return TEXT_EXT.some(e=>l.endsWith(e)); }
+function enc(p){ return encodeURIComponent(p); }
+
+async function load(path){
+  try{
+    const data = await api('/api/files/list?path='+enc(path));
+    cwd = data.path;
+    renderRoots(data.roots);
+    renderCrumb();
+    renderRows(data.entries);
+    document.getElementById('pasteBtn').style.display = clip ? '' : 'none';
+    if(clip) document.getElementById('pasteBtn').textContent = '📋 Paste ('+clip.op+')';
+    checkWriteMode();
+    updateSubFolderBtn(data.entries);
+  }catch(e){ toast(e.message,'err'); }
+}
+function refresh(){ load(cwd); }
+function goUp(){ const p = cwd.replace(/\/+$/,''); const up = p.substring(0,p.lastIndexOf('/'))||'/'; load(up); }
+
+function renderRoots(roots){
+  const el = document.getElementById('roots'); el.innerHTML='';
+  const labels = {'/home/andrija':'🏠 Home','/media':'💾 USB / Media','/mnt':'📂 Mounts'};
+  (roots||[]).forEach(r=>{
+    const b=document.createElement('div'); b.className='chip';
+    b.textContent = labels[r]||r; b.onclick=()=>load(r); el.appendChild(b);
+  });
+}
+function renderCrumb(){
+  const parts = cwd.split('/').filter(Boolean);
+  let acc=''; const frags=['<b onclick="load(\'/\')" style="cursor:pointer">/</b>'];
+  // build clickable breadcrumb but constrained navigation is enforced server-side
+  let html = cwd;
+  document.getElementById('crumb').innerHTML = 'Location: <b>'+cwd+'</b>';
+}
+function selected(){ return [...document.querySelectorAll('.sel:checked')].map(c=>c.dataset.path); }
+function updateDelBtn(){ document.getElementById('delSel').disabled = selected().length===0; }
+function toggleAll(on){ document.querySelectorAll('.sel').forEach(c=>c.checked=on); updateDelBtn(); }
+
+function renderRows(entries){
+  const tb=document.getElementById('rows'); tb.innerHTML='';
+  document.getElementById('all').checked=false;
+  if(entries.length===0){ tb.innerHTML='<tr><td colspan="5" class="muted" style="padding:24px 18px">empty folder</td></tr>'; updateDelBtn(); return; }
+  for(const e of entries){
+    const tr=document.createElement('tr'); if(e.is_dir) tr.className='dir';
+    const ico = e.is_dir?'📁':(e.is_video?'🎬':(isText(e.name)?'📄':'📦'));
+    const nameCell = e.is_dir
+      ? `<a class="link" onclick="load('${e.path.replace(/'/g,"\\'")}')">${escapeHtml(e.name)}</a>`
+      : `<span>${escapeHtml(e.name)}</span>`;
+    let actions = '';
+    if(e.is_video) actions += `<button class="play" title="Play on TV" onclick="play('${j(e.path)}')">▶ Play</button>`;
+    if(!e.is_dir) actions += `<button title="Download" onclick="location.href='/api/files/download?path=${enc(e.path)}'">⬇</button>`;
+    if(!e.is_dir && isText(e.name)) actions += `<button title="Edit" onclick="edit('${j(e.path)}')">✎</button>`;
+    actions += `<button title="Rename" onclick="renameItem('${j(e.path)}','${j(e.name)}')">✏ Rename</button>`;
+    actions += `<button title="Cut" onclick="setClip('move','${j(e.path)}')">✂</button>`;
+    actions += `<button title="Copy" onclick="setClip('copy','${j(e.path)}')">⧉</button>`;
+    if(e.is_video) actions += `<button title="Find subtitles" onclick="findSubs('${j(e.path)}')">🔤</button>`;
+    actions += `<button class="del" title="Delete" onclick="deleteItems(['${j(e.path)}'])">🗑</button>`;
+    tr.innerHTML =
+      `<td><input type="checkbox" class="sel" data-path="${escapeHtml(e.path)}" onclick="updateDelBtn()"></td>`+
+      `<td class="name"><span class="ico">${ico}</span>${nameCell}</td>`+
+      `<td class="muted">${fmtSize(e.size)}</td>`+
+      `<td class="muted">${fmtTime(e.mtime)}</td>`+
+      `<td><div class="row-actions">${actions}</div></td>`;
+    tb.appendChild(tr);
+  }
+  updateDelBtn();
+}
+function j(s){ return String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'"); }
+function escapeHtml(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+async function mkdir(){ const n=prompt('New folder name:'); if(!n) return;
+  try{ await api('/api/files/mkdir',{method:'POST',headers:H,body:JSON.stringify({parent:cwd,name:n})}); refresh(); toast('Folder created','ok'); }catch(e){ toast(e.message,'err'); } }
+async function newFile(){ const n=prompt('New file name:'); if(!n) return;
+  try{ await api('/api/files/newfile',{method:'POST',headers:H,body:JSON.stringify({parent:cwd,name:n})}); refresh(); toast('File created','ok'); }catch(e){ toast(e.message,'err'); } }
+async function renameItem(path,name){ const n=prompt('Rename to:',name); if(!n||n===name) return;
+  try{ await api('/api/files/rename',{method:'POST',headers:H,body:JSON.stringify({path,new_name:n})}); refresh(); toast('Renamed','ok'); }catch(e){ toast(e.message,'err'); } }
+function setClip(op,path){ clip={op,path}; document.getElementById('pasteBtn').style.display=''; document.getElementById('pasteBtn').textContent='📋 Paste ('+op+')'; toast(op+': '+path.split('/').pop()); }
+async function paste(){ if(!clip) return; const ep = clip.op==='move'?'/api/files/move':'/api/files/copy';
+  try{ await api(ep,{method:'POST',headers:H,body:JSON.stringify({src:clip.path,dst_dir:cwd})}); clip=null; document.getElementById('pasteBtn').style.display='none'; refresh(); toast('Done','ok'); }catch(e){ toast(e.message,'err'); } }
+function deleteSelected(){ const s=selected(); if(s.length) deleteItems(s); }
+async function deleteItems(paths){ if(!confirm('Delete '+paths.length+' item(s)? This cannot be undone.')) return;
+  try{ await api('/api/files/delete',{method:'POST',headers:H,body:JSON.stringify({paths})}); refresh(); toast('Deleted','ok'); }catch(e){ toast(e.message,'err'); } }
+function uploadOne(f, idx, total){
+  return new Promise(function(resolve){
+    const fd=new FormData(); fd.append('parent',cwd); fd.append('file',f);
+    const bar=document.getElementById('uploadbar');
+    const xhr=new XMLHttpRequest();
+    xhr.open('POST','/api/files/upload'); xhr.withCredentials=true;
+    xhr.upload.onprogress=function(e){
+      if(!e.lengthComputable) return;
+      const pct=Math.round(e.loaded/e.total*100);
+      bar.style.width=pct+'%';
+      toast('Uploading '+f.name+'  ('+idx+'/'+total+')  '+pct+'%');
+    };
+    xhr.onload=function(){
+      if(xhr.status===401){ toast('Not logged in — sign in on the dashboard.','err'); }
+      else if(xhr.status<200||xhr.status>=300){
+        let d=''; try{ d=JSON.parse(xhr.responseText).detail||''; }catch(_){}
+        toast('Upload failed: '+f.name+(d?' — '+d:' ('+xhr.status+')'),'err');
+      }
+      resolve();
+    };
+    xhr.onerror=function(){ toast('Upload failed: '+f.name,'err'); resolve(); };
+    xhr.send(fd);
+  });
+}
+async function upload(files){
+  if(!files.length) return;
+  const bar=document.getElementById('uploadbar'); bar.style.width='0';
+  for(let i=0;i<files.length;i++){ await uploadOne(files[i], i+1, files.length); }
+  setTimeout(function(){ bar.style.width='0'; }, 400);
+  document.getElementById('up').value=''; refresh(); toast('Upload complete','ok'); }
+
+async function edit(path){
+  try{ const d=await api('/api/files/read?path='+enc(path)); editPath=path;
+    document.getElementById('editTitle').textContent='Edit · '+path;
+    document.getElementById('editArea').value=d.content;
+    document.getElementById('editor').classList.add('show'); }catch(e){ toast(e.message,'err'); } }
+function closeEdit(){ document.getElementById('editor').classList.remove('show'); editPath=null; }
+async function saveEdit(){ if(!editPath) return;
+  try{ await api('/api/files/write',{method:'POST',headers:H,body:JSON.stringify({path:editPath,content:document.getElementById('editArea').value})}); closeEdit(); toast('Saved','ok'); }catch(e){ toast(e.message,'err'); } }
+
+async function play(path){
+  try{ await api('/api/files/play',{method:'POST',headers:H,body:JSON.stringify({path})});
+    document.getElementById('nowplay').classList.add('show'); toast('Playing on TV ▶','ok'); }
+  catch(e){ toast(e.message,'err'); } }
+async function stopPlay(){
+  try{ await api('/api/files/stop',{method:'POST',headers:H});
+    document.getElementById('nowplay').classList.remove('show');
+    document.getElementById('subPanel').classList.remove('show');
+    clearInterval(mpvPoll); toast('Stopped'); }
+  catch(e){ toast(e.message,'err'); } }
+
+// --- write mode toggle -------------------------------------------------------
+let cwdWritable = false;
+async function checkWriteMode(){
+  if(!cwd.startsWith('/media/')){ document.getElementById('wmodeBtn').style.display='none'; return; }
+  try{
+    const d = await api('/api/files/mount-info?path='+enc(cwd));
+    cwdWritable = d.writable||false;
+    const btn = document.getElementById('wmodeBtn');
+    btn.style.display='';
+    btn.textContent = cwdWritable ? '🔓 Read-write' : '🔒 Read-only';
+    btn.className = 'btn wmode-btn '+(cwdWritable?'rw':'ro');
+  }catch(_){ document.getElementById('wmodeBtn').style.display='none'; }
+}
+async function toggleWriteMode(){
+  try{
+    await api('/api/files/remount',{method:'POST',headers:H,body:JSON.stringify({path:cwd,writable:!cwdWritable})});
+    toast((!cwdWritable?'Write mode enabled ⚠ be careful':'Read-only mode restored'),'ok');
+    checkWriteMode();
+  }catch(e){ toast(e.message,'err'); }
+}
+
+// --- subtitle folder button --------------------------------------------------
+function updateSubFolderBtn(entries){
+  const hasVideos = (entries||[]).some(e=>e.is_video);
+  document.getElementById('subFolderBtn').style.display = hasVideos ? '' : 'none';
+}
+async function findSubsForFolder(){
+  const lang = getSubLangs()[0]?.code || 'srp';
+  toast(`Searching subtitles for all videos (${lang})…`);
+  try{
+    const data = await api('/api/files/list?path='+enc(cwd));
+    const videos = (data.entries||[]).filter(e=>e.is_video);
+    if(!videos.length){ toast('No video files here','err'); return; }
+    let found=0;
+    for(const v of videos){
+      try{
+        const r = await api('/api/files/subtitles/download',{method:'POST',headers:H,body:JSON.stringify({path:v.path,language:lang})});
+        if(r.ok && r.srt_path) found++;
+      }catch(_){}
+    }
+    toast(`Found subtitles for ${found}/${videos.length} videos (${lang})`,'ok');
+    refresh();
+  }catch(e){ toast(e.message,'err'); }
+}
+
+// --- subtitle per-video modal ------------------------------------------------
+let subModalPath = null;
+// subtitle language config — persisted in localStorage
+const SUB_LANGS_KEY = 'rm_sub_langs';
+const SUB_LANGS_DEFAULT = [
+  {code:'srp', label:'Serbian'},
+  {code:'hrv', label:'Croatian'},
+  {code:'bos', label:'Bosnian'},
+  {code:'eng', label:'English'},
+];
+function getSubLangs(){
+  try{ return JSON.parse(localStorage.getItem(SUB_LANGS_KEY)||'null') || SUB_LANGS_DEFAULT; }
+  catch(_){ return SUB_LANGS_DEFAULT; }
+}
+function saveSubLangs(langs){ localStorage.setItem(SUB_LANGS_KEY, JSON.stringify(langs)); }
+
+function openSubLangSettings(){
+  const langs = getSubLangs();
+  let ov = document.getElementById('subLangOverlay');
+  if(!ov){
+    ov = document.createElement('div'); ov.id='subLangOverlay'; ov.className='modal';
+    ov.onclick=e=>{if(e.target===ov)ov.classList.remove('show');};
+    document.body.appendChild(ov);
+  }
+  const listHtml = langs.map((l,i)=>`
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+      <span style="flex:1;font-size:13px">${escapeHtml(l.label)} <span style="color:var(--muted)">(${escapeHtml(l.code)})</span></span>
+      ${i>0?`<button class="btn" style="padding:2px 8px;font-size:11px" onclick="moveSubLang(${i},-1)">↑</button>`:'<span style="width:34px"></span>'}
+      ${i<langs.length-1?`<button class="btn" style="padding:2px 8px;font-size:11px" onclick="moveSubLang(${i},1)">↓</button>`:'<span style="width:34px"></span>'}
+      <button class="btn danger" style="padding:2px 8px;font-size:11px" onclick="removeSubLang(${i})">✕</button>
+    </div>`).join('');
+  ov.innerHTML=`<div class="card" style="max-width:400px">
+    <h2>Subtitle Languages</h2>
+    <p style="font-size:12px;color:var(--muted)">First language is searched first. ISO 639-3 codes (srp, eng, hrv…)</p>
+    <div id="subLangList">${listHtml}</div>
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <input class="txt" id="newLangCode" placeholder="code (e.g. deu)" style="width:100px">
+      <input class="txt" id="newLangLabel" placeholder="label (e.g. German)" style="flex:1">
+      <button class="btn" onclick="addSubLang()">Add</button>
+    </div>
+    <div class="actions" style="margin-top:12px">
+      <button class="btn" onclick="resetSubLangs()">Reset</button>
+      <div style="flex:1"></div>
+      <button class="btn" style="border-color:var(--accent2);color:var(--accent2)" onclick="document.getElementById('subLangOverlay').classList.remove('show')">Done</button>
+    </div>
+  </div>`;
+  ov.classList.add('show');
+}
+function moveSubLang(i, dir){
+  const langs=getSubLangs(); const j=i+dir;
+  if(j<0||j>=langs.length) return;
+  [langs[i],langs[j]]=[langs[j],langs[i]]; saveSubLangs(langs); openSubLangSettings();
+}
+function removeSubLang(i){
+  const langs=getSubLangs(); langs.splice(i,1); saveSubLangs(langs); openSubLangSettings();
+}
+function addSubLang(){
+  const code=document.getElementById('newLangCode').value.trim().toLowerCase();
+  const label=document.getElementById('newLangLabel').value.trim();
+  if(!code||!label){ toast('Enter both code and label','err'); return; }
+  const langs=getSubLangs(); langs.push({code,label}); saveSubLangs(langs); openSubLangSettings();
+}
+function resetSubLangs(){ saveSubLangs(SUB_LANGS_DEFAULT); openSubLangSettings(); }
+
+async function findSubs(path){
+  subModalPath = path;
+  const langs = getSubLangs();
+  const langCode = langs[0]?.code || 'srp';
+  toast(`Searching subtitles (${langCode})…`);
+  try{
+    const d = await api('/api/files/subtitles/find',{method:'POST',headers:H,
+      body:JSON.stringify({path, language:langCode})});
+    showSubModal(path, d.results||[], d.existing||[], langs);
+  }catch(e){ toast(e.message,'err'); }
+}
+function showSubModal(path, results, existing, langs){
+  langs = langs || getSubLangs();
+  const langOpts = langs.map(l=>`<option value="${escapeHtml(l.code)}">${escapeHtml(l.label)}</option>`).join('');
+  let html = `<div class="card" style="max-width:600px">
+    <h2>🔤 Subtitles — ${escapeHtml(path.split('/').pop())}</h2>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+      <label style="font-size:12px;color:var(--muted)">Language:</label>
+      <select id="subLangPick" style="background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:7px;padding:5px 8px;font-size:13px">${langOpts}</select>
+      <button class="btn" style="padding:4px 10px;font-size:12px" onclick="reSearchSubs('${j(path)}')">Search</button>
+      <button class="btn" style="padding:4px 10px;font-size:12px;color:var(--muted)" onclick="openSubLangSettings()">⚙ Languages</button>
+    </div>`;
+  if(existing.length){
+    html += `<p style="color:var(--accent2);margin:0 0 10px;font-size:13px">Already present: ${existing.map(f=>'<b>'+escapeHtml(f.split('/').pop())+'</b>').join(', ')}</p>`;
+  }
+  if(!results.length){
+    html += `<p style="color:var(--muted);font-size:13px">No subtitles found. Try a different language or auto-download.</p>`;
+  } else {
+    html += `<p style="font-size:12px;color:var(--muted);margin-bottom:8px">${results.length} results</p><div class="sub-results">`;
+    results.slice(0,20).forEach(r=>{
+      html += `<div class="sub-result">
+        <div class="sr-info"><b>${escapeHtml(r.provider)}</b> · ${escapeHtml(r.language)} · ${r.download_count||0} dl${r.hi?' · HI':''}</div>
+        <button class="btn" style="padding:3px 9px;font-size:12px" onclick="dlBestSub('${j(path)}')">⬇ Best</button>
+      </div>`;
+    });
+    html += `</div>`;
+  }
+  html += `<div class="actions" style="margin-top:12px">
+    <button class="btn" onclick="closeSubModal()">Close</button>
+    <button class="btn" style="border-color:var(--accent2);color:var(--accent2)" onclick="dlBestSub('${j(path)}')">⬇ Download best</button>
+  </div></div>`;
+  let ov = document.getElementById('subOverlay');
+  if(!ov){ ov=document.createElement('div'); ov.id='subOverlay'; ov.className='modal'; ov.onclick=e=>{if(e.target===ov)closeSubModal();}; document.body.appendChild(ov); }
+  ov.innerHTML = html; ov.classList.add('show');
+}
+async function reSearchSubs(path){
+  const lang = document.getElementById('subLangPick')?.value || getSubLangs()[0]?.code || 'srp';
+  toast(`Searching (${lang})…`);
+  try{
+    const d = await api('/api/files/subtitles/find',{method:'POST',headers:H,body:JSON.stringify({path,language:lang})});
+    showSubModal(path, d.results||[], d.existing||[]);
+    // restore selected lang
+    const pick = document.getElementById('subLangPick');
+    if(pick) pick.value = lang;
+  }catch(e){ toast(e.message,'err'); }
+}
+function closeSubModal(){ const ov=document.getElementById('subOverlay'); if(ov) ov.classList.remove('show'); }
+async function dlBestSub(path){
+  const lang = document.getElementById('subLangPick')?.value || getSubLangs()[0]?.code || 'srp';
+  closeSubModal();
+  toast(`Downloading subtitle (${lang})…`);
+  try{
+    const r = await api('/api/files/subtitles/download',{method:'POST',headers:H,body:JSON.stringify({path,language:lang})});
+    if(r.srt_path){ toast('Subtitle saved: '+r.srt_path.split('/').pop(),'ok'); refresh(); }
+    else toast('No subtitle found for this file','err');
+  }catch(e){ toast(e.message,'err'); }
+}
+
+// --- mpv status polling + subtitle offset ------------------------------------
+let mpvPoll = null;
+function startMpvPoll(){
+  if(mpvPoll) return;
+  mpvPoll = setInterval(async()=>{
+    try{
+      const s = await api('/api/mpv/status');
+      const np = document.getElementById('nowplay');
+      const sp = document.getElementById('subPanel');
+      if(s.running){
+        np.classList.add('show');
+        // Show subtitle panel always when running (more useful than only on pause)
+        sp.classList.add('show');
+        const lbl = document.getElementById('nowplayLabel');
+        const pauseBtn = document.getElementById('pauseBtn');
+        if(s.paused){
+          lbl.textContent = '⏸ paused';
+          pauseBtn.textContent = '▶ Resume';
+        } else {
+          lbl.textContent = s.path ? ('▶ ' + s.path.split('/').pop()) : '▶ playing on TV';
+          pauseBtn.textContent = '⏸ Pause';
+        }
+        const delay = s.sub_delay||0;
+        const delayStr = delay===0?'0.000s':(delay>0?'+':'')+delay.toFixed(3)+'s';
+        document.getElementById('subOffsetVal').textContent = delayStr;
+        const modalOff = document.getElementById('subModalOffsetVal');
+        if(modalOff) modalOff.textContent = delayStr;
+      } else {
+        np.classList.remove('show');
+        sp.classList.remove('show');
+      }
+    }catch(_){}
+  }, 800);
+}
+async function mpvPause(){
+  try{ await api('/api/mpv/pause',{method:'POST',headers:H}); }catch(_){}
+}
+async function subStep(delta){
+  try{
+    const body = delta===null ? {absolute:0} : {delta};
+    await api('/api/mpv/sub-delay',{method:'POST',headers:H,body:JSON.stringify(body)});
+  }catch(e){ toast(e.message,'err'); }
+}
+
+// --- favourites --------------------------------------------------------------
+async function loadFavs(){
+  try{
+    const d = await api('/api/files/favourites');
+    renderFavs(d.favourites||[]);
+  }catch(_){}
+}
+function renderFavs(favs){
+  const strip = document.getElementById('favStrip');
+  const chips = document.getElementById('favChips');
+  chips.innerHTML = '';
+  if(!favs.length){ strip.style.display='none'; return; }
+  strip.style.display='flex';
+  favs.forEach(f=>{
+    const c = document.createElement('span'); c.className='fav-chip';
+    c.onclick = ()=>load(f.path);
+    c.innerHTML = '★ '+escapeHtml(f.label);
+    const rm = document.createElement('button'); rm.className='fav-rm'; rm.textContent='×';
+    rm.title='Remove favourite';
+    rm.onclick = async(e)=>{ e.stopPropagation();
+      try{ const d=await api('/api/files/favourites',{method:'DELETE',headers:H,body:JSON.stringify({path:f.path})}); renderFavs(d.favourites||[]); toast('Removed from favourites'); }
+      catch(e2){ toast(e2.message,'err'); } };
+    c.appendChild(rm);
+    chips.appendChild(c);
+  });
+}
+async function saveFav(){
+  const label = prompt('Save "'+cwd+'" as favourite — label:', cwd.split('/').filter(Boolean).pop()||cwd);
+  if(label===null) return;
+  try{
+    const d = await api('/api/files/favourites',{method:'POST',headers:H,body:JSON.stringify({path:cwd,label:label||undefined})});
+    renderFavs(d.favourites||[]); toast('Saved to favourites ★','ok');
+  }catch(e){ toast(e.message,'err'); }
+}
+
+// --- subtitle settings modal ------------------------------------------------
+let subBold = false, subItalic = false, subPos = 100;
+
+function openSubSettings(){
+  api('/api/mpv/sub-settings').then(s=>{
+    populateSubModal(s);
+    document.getElementById('subSettingsModal').classList.add('show');
+  }).catch(e=>toast(e.message,'err'));
+}
+function closeSubSettings(){
+  document.getElementById('subSettingsModal').classList.remove('show');
+}
+
+function _mpvColorToHex(c){
+  // mpv returns #AARRGGBB; convert to #RRGGBB + alpha 0-100
+  if(!c || typeof c !== 'string') return {hex:'#ffffff', alpha:100};
+  c = c.replace('#','');
+  if(c.length === 8){
+    const aa = parseInt(c.slice(0,2),16);
+    return {hex:'#'+c.slice(2), alpha: Math.round(aa/255*100)};
+  }
+  if(c.length === 6) return {hex:'#'+c, alpha:100};
+  return {hex:'#ffffff', alpha:100};
+}
+
+function populateSubModal(s){
+  // tracks
+  renderSubTracks(s.tracks||[], s.sid);
+  // scale
+  const scale = parseFloat(s.scale||1);
+  document.getElementById('subScale').value = scale;
+  document.getElementById('subScaleVal').textContent = scale.toFixed(2)+'×';
+  // position
+  subPos = parseInt(s.pos||100);
+  updatePosButtons();
+  // style
+  subBold   = !!s.bold;
+  subItalic = !!s.italic;
+  document.getElementById('subBoldBtn').classList.toggle('on', subBold);
+  document.getElementById('subItalicBtn').classList.toggle('on', subItalic);
+  // text color
+  const tc = _mpvColorToHex(s.color);
+  document.getElementById('subColor').value = tc.hex;
+  document.getElementById('subColorAlpha').value = tc.alpha;
+  document.getElementById('subColorAlphaVal').textContent = tc.alpha+'%';
+  // background
+  const bg = _mpvColorToHex(s.back_color);
+  document.getElementById('subBgColor').value = bg.hex;
+  document.getElementById('subBgAlpha').value = bg.alpha;
+  document.getElementById('subBgAlphaVal').textContent = bg.alpha+'%';
+  // border
+  const bc = _mpvColorToHex(s.border_color);
+  document.getElementById('subBorderColor').value = bc.hex;
+  const bs = parseFloat(s.border_size||3);
+  document.getElementById('subBorderSize').value = bs;
+  document.getElementById('subBorderSizeVal').textContent = bs.toFixed(1);
+  // offset
+  const delay = parseFloat(s.delay||0);
+  document.getElementById('subModalOffsetVal').textContent =
+    delay===0?'0.000s':(delay>0?'+':'')+delay.toFixed(3)+'s';
+}
+
+function renderSubTracks(tracks, activeSid){
+  const el = document.getElementById('subTrackList');
+  let html = `<div class="track-item disabled-track${!activeSid||activeSid==='no'?' active':''}"
+    onclick="pickSubTrack('no')">✕ Off</div>`;
+  tracks.forEach(t=>{
+    const active = String(t.id)===String(activeSid)||t.selected;
+    const label = [
+      t.external?'📄':'🎬',
+      t.lang?`<b>${escapeHtml(t.lang.toUpperCase())}</b>`:'',
+      t.title?escapeHtml(t.title):'',
+      t.external?`<span style="color:var(--muted);font-size:11px">(${escapeHtml(t.filename)})</span>`:'',
+      `<span style="color:var(--muted);font-size:11px">track ${t.id}</span>`
+    ].filter(Boolean).join(' ');
+    html += `<div class="track-item${active?' active':''}" onclick="pickSubTrack(${t.id})">${label}</div>`;
+  });
+  if(!tracks.length) html += `<div style="color:var(--muted);font-size:13px;padding:6px 0">No subtitle tracks found</div>`;
+  el.innerHTML = html;
+}
+
+async function pickSubTrack(id){
+  try{
+    await api('/api/mpv/sub-track',{method:'POST',headers:H,body:JSON.stringify({id})});
+    // refresh track list to update selection
+    const s = await api('/api/mpv/sub-settings');
+    renderSubTracks(s.tracks||[], s.sid);
+    toast(id==='no'?'Subtitles off':'Subtitle track selected','ok');
+  }catch(e){ toast(e.message,'err'); }
+}
+
+function setPosPreset(pos){
+  subPos = pos;
+  updatePosButtons();
+  subPreview();
+}
+function updatePosButtons(){
+  document.getElementById('posTop').classList.toggle('active', subPos<=10);
+  document.getElementById('posMid').classList.toggle('active', subPos>10&&subPos<90);
+  document.getElementById('posBot').classList.toggle('active', subPos>=90);
+}
+
+function toggleSubStyle(which){
+  if(which==='bold'){
+    subBold=!subBold;
+    document.getElementById('subBoldBtn').classList.toggle('on',subBold);
+  } else {
+    subItalic=!subItalic;
+    document.getElementById('subItalicBtn').classList.toggle('on',subItalic);
+  }
+  subPreview();
+}
+
+function subPreview(){
+  // Update display labels
+  const scale = parseFloat(document.getElementById('subScale').value);
+  document.getElementById('subScaleVal').textContent = scale.toFixed(2)+'×';
+  const ca = parseInt(document.getElementById('subColorAlpha').value);
+  document.getElementById('subColorAlphaVal').textContent = ca+'%';
+  const ba = parseInt(document.getElementById('subBgAlpha').value);
+  document.getElementById('subBgAlphaVal').textContent = ba+'%';
+  const bs = parseFloat(document.getElementById('subBorderSize').value);
+  document.getElementById('subBorderSizeVal').textContent = bs.toFixed(1);
+}
+
+async function applySubSettings(){
+  const body = {
+    scale:        parseFloat(document.getElementById('subScale').value),
+    color:        document.getElementById('subColor').value,
+    color_alpha:  parseInt(document.getElementById('subColorAlpha').value),
+    back_color:   document.getElementById('subBgColor').value,
+    back_color_alpha: parseInt(document.getElementById('subBgAlpha').value),
+    border_color: document.getElementById('subBorderColor').value,
+    border_color_alpha: 100,
+    border_size:  parseFloat(document.getElementById('subBorderSize').value),
+    pos:          subPos,
+    bold:         subBold,
+    italic:       subItalic,
+  };
+  try{
+    await api('/api/mpv/sub-settings',{method:'POST',headers:H,body:JSON.stringify(body)});
+    toast('Subtitle settings applied','ok');
+  }catch(e){ toast(e.message,'err'); }
+}
+
+async function resetSubSettings(){
+  const defaults = {scale:1,color:'#ffffff',color_alpha:100,
+    back_color:'#000000',back_color_alpha:0,
+    border_color:'#000000',border_color_alpha:100,
+    border_size:3,pos:100,bold:false,italic:false};
+  document.getElementById('subScale').value=1;
+  document.getElementById('subColorAlpha').value=100;
+  document.getElementById('subBgAlpha').value=0;
+  document.getElementById('subBorderSize').value=3;
+  subBold=false; subItalic=false; subPos=100;
+  document.getElementById('subBoldBtn').classList.remove('on');
+  document.getElementById('subItalicBtn').classList.remove('on');
+  updatePosButtons(); subPreview();
+  try{
+    await api('/api/mpv/sub-settings',{method:'POST',headers:H,body:JSON.stringify(defaults)});
+    toast('Reset to defaults','ok');
+  }catch(e){ toast(e.message,'err'); }
+}
+
+const H = {'Content-Type':'application/json'};
+loadFavs();
+load(cwd);
+startMpvPoll();
+</script>
+</body>
+</html>

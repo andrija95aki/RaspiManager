@@ -1,0 +1,17 @@
+#!/bin/sh
+# fb-mount-usb: mount every unmounted USB (removable) partition read-only under
+# /media/<kname>, so the fb-menu video browser can list it. Idempotent; safe to
+# call repeatedly. Run as root.
+lsblk -rno NAME,RM,TYPE 2>/dev/null | while read -r name rm type; do
+  [ "$rm" = "1" ] || continue
+  [ "$type" = "part" ] || continue
+  mp=$(lsblk -rno MOUNTPOINT "/dev/$name" 2>/dev/null)
+  [ -n "$mp" ] && continue                 # already mounted
+  dst="/media/$name"
+  mkdir -p "$dst"
+  # try a plain read-only mount (vfat/exfat/ext*); fall back to leaving it.
+  if ! mount -o ro "/dev/$name" "$dst" 2>/dev/null; then
+    rmdir "$dst" 2>/dev/null
+  fi
+done
+exit 0

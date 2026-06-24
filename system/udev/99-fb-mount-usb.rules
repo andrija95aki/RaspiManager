@@ -1,0 +1,6 @@
+ACTION=="add",    SUBSYSTEM=="block", ENV{DEVTYPE}=="partition", \
+    ENV{ID_BUS}=="usb", \
+    RUN+="/bin/systemctl start fb-mount-usb.service"
+ACTION=="remove", SUBSYSTEM=="block", ENV{DEVTYPE}=="partition", \
+    ENV{ID_BUS}=="usb", \
+    RUN+="/usr/local/bin/fb-umount-usb"

@@ -1,0 +1,4 @@
+# Dependencies that only build/run on the Raspberry Pi (Linux/ARM).
+# Installed by the image build in addition to requirements.txt.
+# Kept separate so the cross-platform dev venv (macOS) stays installable.
+lgpio==0.2.2.0

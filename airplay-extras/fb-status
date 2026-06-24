@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+# fb-status: print a compact, line-oriented system + torrent status for fb-menu's
+# STATUS screen to parse. Keys:
+#   CPU <pct>
+#   MEM <used_mb> <total_mb>
+#   TEMP <celsius>
+#   HOST <hostname>
+#   IP <addr>
+#   URL <web-ui-url>
+#   QR <n>            then n lines:  QRROW <n bits, '1'=dark>
+#   NET <dl_bps> <up_bps>                      (global torrent transfer)
+#   TOR <progress_pct> <dl_bps> <up_bps> <seeds> <peers> <state> <name...>
+import json, socket, subprocess, time, urllib.request
+
+QBT = "http://127.0.0.1:8080/api/v2"
+
+def cpu_pct():
+    def snap():
+        with open("/proc/stat") as f:
+            p = list(map(int, f.readline().split()[1:]))
+        idle = p[3] + (p[4] if len(p) > 4 else 0)
+        return idle, sum(p)
+    i1, t1 = snap(); time.sleep(0.2); i2, t2 = snap()
+    dt = t2 - t1
+    return 0 if dt <= 0 else max(0, min(100, round(100 * (1 - (i2 - i1) / dt))))
+
+def mem_mb():
+    info = {}
+    with open("/proc/meminfo") as f:
+        for line in f:
+            k, _, v = line.partition(":")
+            info[k] = int(v.split()[0])
+    total = info.get("MemTotal", 0) // 1024
+    avail = info.get("MemAvailable", 0) // 1024
+    return total - avail, total
+
+def temp_c():
+    try:
+        with open("/sys/class/thermal/thermal_zone0/temp") as f:
+            return round(int(f.read().strip()) / 1000)
+    except OSError:
+        return 0
+
+def primary_ip():
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("8.8.8.8", 80))
+        ip = s.getsockname()[0]; s.close()
+        return ip
+    except OSError:
+        return "127.0.0.1"
+
+def qbt(path):
+    with urllib.request.urlopen(f"{QBT}/{path}", timeout=4) as r:
+        return json.loads(r.read())
+
+def emit_qr(url):
+    try:
+        out = subprocess.run(["qrencode", "-t", "ASCII", "-m", "0", url],
+                             capture_output=True, text=True, timeout=4).stdout
+    except Exception:
+        return
+    rows = [ln for ln in out.split("\n") if ln and set(ln) <= set("# ")]
+    if not rows:
+        return
+    width = max(len(r) for r in rows)
+    n = width // 2
+    print("QR", n)
+    for r in rows:
+        r = r.ljust(width)
+        print("QRROW", "".join("1" if r[i] == "#" else "0" for i in range(0, width, 2)))
+
+def main():
+    print("CPU", cpu_pct())
+    u, t = mem_mb(); print("MEM", u, t)
+    print("TEMP", temp_c())
+    print("HOST", socket.gethostname())
+    ip = primary_ip(); print("IP", ip)
+    url = f"http://{ip}/"; print("URL", url)
+    emit_qr(url)
+    try:
+        g = qbt("transfer/info")
+        print("NET", g.get("dl_info_speed", 0), g.get("up_info_speed", 0))
+    except Exception:
+        print("NET 0 0")
+    try:
+        ts = qbt("torrents/info")
+        ts.sort(key=lambda t: (t.get("dlspeed", 0), t.get("upspeed", 0), t.get("progress", 0)), reverse=True)
+        for t in ts[:8]:
+            name = (t.get("name") or t.get("hash", "?")).replace("\n", " ")
+            print("TOR", round(t.get("progress", 0) * 100),
+                  t.get("dlspeed", 0), t.get("upspeed", 0),
+                  t.get("num_seeds", 0), t.get("num_leechs", 0),
+                  t.get("state", "?"), name)
+    except Exception:
+        pass
+
+if __name__ == "__main__":
+    main()

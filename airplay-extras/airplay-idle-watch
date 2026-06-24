@@ -1,0 +1,30 @@
+#!/bin/sh
+# airplay-idle-watch: run the framebuffer idle screen (the fb-menu app launcher)
+# whenever no AirPlay video session is active, and stop it the instant UxPlay
+# takes the display. Set IDLE=/usr/local/bin/fb-idle-anim to fall back to the
+# old bouncing-shapes screensaver.
+IDLE="${IDLE:-/usr/local/bin/fb-menu}"
+pid=""
+
+stop_idle() {
+  if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+    kill "$pid" 2>/dev/null
+    wait "$pid" 2>/dev/null
+  fi
+  pid=""
+}
+
+# clean up the child if the service is stopped
+trap 'stop_idle; exit 0' TERM INT
+
+while :; do
+  if /usr/local/bin/video-active; then
+    stop_idle                      # video playing -> hand the display to UxPlay
+  else
+    if [ -z "$pid" ] || ! kill -0 "$pid" 2>/dev/null; then
+      "$IDLE" &                    # idle -> (re)start the menu
+      pid=$!
+    fi
+  fi
+  sleep 0.3
+done

@@ -1,0 +1,14 @@
+[Unit]
+Description=HDMI-CEC control for AirPlay (remote volume + One Touch Play input switch)
+After=airplay.service
+Wants=airplay.service
+
+[Service]
+Type=simple
+# root: CEC adapter configuration and amixer require privilege.
+ExecStart=/usr/local/bin/cec-volume
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
